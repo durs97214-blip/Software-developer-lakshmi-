@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile & Settings",
+      "description": "Private user profile, brand settings, language and theme preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "language": { "type": "string", "enum": ["en", "te"] },
+        "theme": { "type": "string", "enum": ["plum", "obsidian", "royal"] },
+        "contactEmail": { "type": "string", "maxLength": 180 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "brandName", "language", "theme", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Website Project",
+      "description": "A user website project with HTML, CSS, JS, SEO, and deployment metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "theme": { "type": "string", "maxLength": 60 },
+        "pages": { "type": "array", "description": "Up to 10 page names" },
+        "html": { "type": "string", "maxLength": 200000 },
+        "css": { "type": "string", "maxLength": 100000 },
+        "js": { "type": "string", "maxLength": 100000 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "contactEmail": { "type": "string", "maxLength": 180 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 360 },
+        "seoKeywords": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "html", "css", "js", "status", "createdAt", "updatedAt"]
+    },
+    "AnimationPreset": {
+      "title": "3D Animation Preset",
+      "description": "Saved 3D studio scene settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sceneType": { "type": "string", "enum": ["prism", "watch", "pavilion", "orbital"] },
+        "accentHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "speed": { "type": "number" },
+        "autoRotate": { "type": "boolean" },
+        "scrollLinked": { "type": "boolean" },
+        "bgPreset": { "type": "string", "enum": ["plum", "obsidian", "twilight"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "sceneType", "accentHex", "speed", "autoRotate", "bgPreset", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Ecommerce Product",
+      "description": "Product entry in the Ecommerce Gallery.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "description": { "type": "string", "maxLength": 800 },
+        "stock": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "price", "currency", "stock", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Ecommerce Order",
+      "description": "Customer order submitted from the Ecommerce Gallery.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderRef": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 180 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "itemCount": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "paid", "delivered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "orderRef", "customerName", "totalAmount", "currency", "itemCount", "status", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "Customer Website Delivery Record",
+      "description": "Customer website delivery, payment, SSL, SEO and Google readiness record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectDetails": { "type": "string", "maxLength": 1200 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+        "deliveryStatus": { "type": "string", "enum": ["queued", "in_progress", "review", "delivered"] },
+        "liveStatus": { "type": "string", "maxLength": 80 },
+        "sslStatus": { "type": "string", "maxLength": 80 },
+        "seoScore": { "type": "number" },
+        "googleReady": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "email", "paymentStatus", "deliveryStatus", "googleReady", "createdAt", "updatedAt"]
+    },
+    "EmailLog": {
+      "title": "Customer Email Log",
+      "description": "Record of real email dispatch attempts and delivery state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "recipientEmail": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "orderRef": { "type": "string", "maxLength": 80 },
+        "amount": { "type": "string", "maxLength": 40 },
+        "templateType": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "details": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["sent", "failed", "not_configured"] },
+        "provider": { "type": "string", "maxLength": 60 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "recipientName", "recipientEmail", "templateType", "subject", "status", "provider", "createdAt"]
+    },
+    "SslCheck": {
+      "title": "SSL Verification Record",
+      "description": "Actual server-side TLS certificate verification record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "valid": { "type": "boolean" },
+        "issuer": { "type": "string", "maxLength": 240 },
+        "protocol": { "type": "string", "maxLength": 40 },
+        "validTo": { "type": "string", "maxLength": 80 },
+        "daysRemaining": { "type": "number" },
+        "dnsResolved": { "type": "boolean" },
+        "autoRenew": { "type": "boolean" },
+        "errorMessage": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "domain", "valid", "dnsResolved", "autoRenew", "createdAt"]
+    },
+    "DeploymentRecord": {
+      "title": "Domain & Hosting Deployment Record",
+      "description": "Saved domain and deployment configuration record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "domain": { "type": "string", "maxLength": 253 },
+        "provider": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "dns_verified", "manual_required", "failed"] },
+        "dnsRecord": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "domain", "provider", "status", "createdAt", "updatedAt"]
+    },
+    "AndroidAppConfig": {
+      "title": "Android App Configuration",
+      "description": "Android WebView starter configuration and Play Store listing draft.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "appName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "packageName": { "type": "string", "maxLength": 160 },
+        "versionName": { "type": "string", "maxLength": 32 },
+        "versionCode": { "type": "number" },
+        "startUrl": { "type": "string", "maxLength": 500 },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "splashText": { "type": "string", "maxLength": 100 },
+        "shortDesc": { "type": "string", "maxLength": 200 },
+        "fullDesc": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["configured", "starter_exported", "awaiting_play_console"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "appName", "packageName", "versionName", "versionCode", "primaryColor", "status", "createdAt", "updatedAt"]
+    },
+    "GoogleBusinessProfile": {
+      "title": "Google Business Profile Draft",
+      "description": "Business profile metadata and Maps link.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 400 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "hours": { "type": "string", "maxLength": 240 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "mapsLink": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "UserProfile", "description": "User-owned settings and profile." },
+    "/projects/{projectId}": { "schema": "Project", "description": "Website projects owned by authenticated users." },
+    "/animations/{animationId}": { "schema": "AnimationPreset", "description": "Saved 3D animation presets." },
+    "/products/{productId}": { "schema": "Product", "description": "Ecommerce gallery products." },
+    "/orders/{orderId}": { "schema": "Order", "description": "Ecommerce customer orders." },
+    "/customers/{customerId}": { "schema": "CustomerRecord", "description": "Customer website delivery records." },
+    "/emailLogs/{logId}": { "schema": "EmailLog", "description": "Email dispatch history." },
+    "/sslChecks/{checkId}": { "schema": "SslCheck", "description": "TLS certificate check logs." },
+    "/deployments/{deploymentId}": { "schema": "DeploymentRecord", "description": "Domain and hosting records." },
+    "/androidApps/{appId}": { "schema": "AndroidAppConfig", "description": "Android starter configurations." },
+    "/googleBusiness/{profileId}": { "schema": "GoogleBusinessProfile", "description": "Google Business Profile drafts." }
+  }
+}

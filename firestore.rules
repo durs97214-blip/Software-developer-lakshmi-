@@ -1,0 +1,420 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'durs97214@gmail.com'
+      );
+    }
+
+    // Strict verified ownership gate: prevents unverified accounts from reading or saving data
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isShortStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Allow empty string or http/https URLs only (blocks javascript:, vbscript:, data:)
+    function isSafeUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https?://[^\\s]+$')
+      );
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidUserProfile(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && isShortStr(d.brandName, 120)
+        && d.language in ['en', 'te']
+        && d.theme in ['plum', 'obsidian', 'royal']
+        && (!('displayName' in d) || isShortStr(d.displayName, 120))
+        && (!('logoUrl' in d) || isSafeUrl(d.logoUrl, 1000))
+        && (!('contactEmail' in d) || isShortStr(d.contactEmail, 180))
+        && (!('contactPhone' in d) || isShortStr(d.contactPhone, 40))
+        && (!('whatsappNumber' in d) || isShortStr(d.whatsappNumber, 40))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidProject(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && isShortStr(d.category, 60)
+        && isShortStr(d.html, 200000)
+        && isShortStr(d.css, 100000)
+        && isShortStr(d.js, 100000)
+        && d.status in ['draft', 'published', 'archived']
+        && (!('businessName' in d) || isShortStr(d.businessName, 120))
+        && (!('description' in d) || isShortStr(d.description, 1200))
+        && (!('theme' in d) || isShortStr(d.theme, 60))
+        && (!('pages' in d) || (d.pages is list && d.pages.size() <= 10 && (d.pages.size() == 0 || d.pages[0] is string)))
+        && (!('liveUrl' in d) || isSafeUrl(d.liveUrl, 500))
+        && (!('whatsapp' in d) || isShortStr(d.whatsapp, 40))
+        && (!('contactEmail' in d) || isShortStr(d.contactEmail, 180))
+        && (!('contactPhone' in d) || isShortStr(d.contactPhone, 40))
+        && (!('seoTitle' in d) || isShortStr(d.seoTitle, 160))
+        && (!('seoDescription' in d) || isShortStr(d.seoDescription, 360))
+        && (!('seoKeywords' in d) || isShortStr(d.seoKeywords, 300))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidAnimation(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
+        && d.sceneType in ['prism', 'watch', 'pavilion', 'orbital']
+        && isValidHex(d.accentHex)
+        && d.speed is number && d.speed >= 0 && d.speed <= 5
+        && d.autoRotate is bool
+        && (!('scrollLinked' in d) || d.scrollLinked is bool)
+        && d.bgPreset in ['plum', 'obsidian', 'twilight']
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidProduct(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && isShortStr(d.category, 60)
+        && d.price is number && d.price >= 0 && d.price <= 10000000
+        && isShortStr(d.currency, 8)
+        && d.stock is number && d.stock >= 0 && d.stock <= 1000000
+        && (!('imageUrl' in d) || isSafeUrl(d.imageUrl, 1000))
+        && (!('description' in d) || isShortStr(d.description, 800))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidOrder(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && isShortStr(d.orderRef, 60)
+        && d.customerName is string && d.customerName.size() >= 1 && d.customerName.size() <= 120
+        && d.totalAmount is number && d.totalAmount >= 0 && d.totalAmount <= 100000000
+        && isShortStr(d.currency, 8)
+        && d.itemCount is number && d.itemCount >= 1 && d.itemCount <= 1000
+        && d.status in ['pending', 'confirmed', 'paid', 'delivered']
+        && (!('customerEmail' in d) || isShortStr(d.customerEmail, 180))
+        && (!('customerPhone' in d) || isShortStr(d.customerPhone, 40))
+        && (!('itemsSummary' in d) || isShortStr(d.itemsSummary, 1000))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && isShortStr(d.email, 180)
+        && d.paymentStatus in ['unpaid', 'partial', 'paid']
+        && d.deliveryStatus in ['queued', 'in_progress', 'review', 'delivered']
+        && d.googleReady is bool
+        && (!('phone' in d) || isShortStr(d.phone, 40))
+        && (!('websiteUrl' in d) || isSafeUrl(d.websiteUrl, 500))
+        && (!('projectId' in d) || isShortStr(d.projectId, 128))
+        && (!('projectDetails' in d) || isShortStr(d.projectDetails, 1200))
+        && (!('liveStatus' in d) || isShortStr(d.liveStatus, 80))
+        && (!('sslStatus' in d) || isShortStr(d.sslStatus, 80))
+        && (!('seoScore' in d) || (d.seoScore is number && d.seoScore >= 0 && d.seoScore <= 100))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidEmailLog(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && isShortStr(d.recipientName, 120)
+        && isShortStr(d.recipientEmail, 180)
+        && isShortStr(d.templateType, 60)
+        && isShortStr(d.subject, 200)
+        && d.status in ['sent', 'failed', 'not_configured']
+        && isShortStr(d.provider, 60)
+        && (!('phone' in d) || isShortStr(d.phone, 40))
+        && (!('orderRef' in d) || isShortStr(d.orderRef, 80))
+        && (!('amount' in d) || isShortStr(d.amount, 40))
+        && (!('details' in d) || isShortStr(d.details, 1500))
+        && (!('errorMessage' in d) || isShortStr(d.errorMessage, 500))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidSslCheck(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.domain is string && d.domain.size() >= 1 && d.domain.size() <= 253
+        && d.valid is bool
+        && d.dnsResolved is bool
+        && d.autoRenew is bool
+        && (!('issuer' in d) || isShortStr(d.issuer, 240))
+        && (!('protocol' in d) || isShortStr(d.protocol, 40))
+        && (!('validTo' in d) || isShortStr(d.validTo, 80))
+        && (!('daysRemaining' in d) || (d.daysRemaining is number && d.daysRemaining >= -3650 && d.daysRemaining <= 36500))
+        && (!('errorMessage' in d) || isShortStr(d.errorMessage, 400))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidDeployment(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.domain is string && d.domain.size() >= 1 && d.domain.size() <= 253
+        && isShortStr(d.provider, 80)
+        && d.status in ['pending', 'dns_verified', 'manual_required', 'failed']
+        && (!('projectId' in d) || isShortStr(d.projectId, 128))
+        && (!('dnsRecord' in d) || isShortStr(d.dnsRecord, 400))
+        && (!('notes' in d) || isShortStr(d.notes, 800))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidAndroidApp(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.appName is string && d.appName.size() >= 1 && d.appName.size() <= 100
+        && isShortStr(d.packageName, 160)
+        && isShortStr(d.versionName, 32)
+        && d.versionCode is number && d.versionCode >= 1 && d.versionCode <= 100000
+        && isValidHex(d.primaryColor)
+        && d.status in ['configured', 'starter_exported', 'awaiting_play_console']
+        && (!('startUrl' in d) || isSafeUrl(d.startUrl, 500))
+        && (!('splashText' in d) || isShortStr(d.splashText, 100))
+        && (!('shortDesc' in d) || isShortStr(d.shortDesc, 200))
+        && (!('fullDesc' in d) || isShortStr(d.fullDesc, 1500))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidGoogleBusiness(d) {
+      return d.ownerId is string && d.ownerId == request.auth.uid
+        && d.businessName is string && d.businessName.size() >= 1 && d.businessName.size() <= 160
+        && (!('category' in d) || isShortStr(d.category, 100))
+        && (!('address' in d) || isShortStr(d.address, 400))
+        && (!('phone' in d) || isShortStr(d.phone, 40))
+        && (!('hours' in d) || isShortStr(d.hours, 240))
+        && (!('websiteUrl' in d) || isSafeUrl(d.websiteUrl, 500))
+        && (!('description' in d) || isShortStr(d.description, 1200))
+        && (!('mapsLink' in d) || isSafeUrl(d.mapsLink, 500))
+        && d.updatedAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['ownerId', 'brandName', 'language', 'theme', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'brandName', 'logoUrl', 'language', 'theme', 'contactEmail', 'contactPhone', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'brandName', 'logoUrl', 'language', 'theme', 'contactEmail', 'contactPhone', 'whatsappNumber', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(projectId) && isVerified()
+        && isValidProject(incoming())
+        && incoming().keys().hasAll(['ownerId', 'name', 'category', 'html', 'css', 'js', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'businessName', 'category', 'description', 'theme', 'pages', 'html', 'css', 'js', 'status', 'liveUrl', 'whatsapp', 'contactEmail', 'contactPhone', 'seoTitle', 'seoDescription', 'seoKeywords', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'businessName', 'category', 'description', 'theme', 'pages', 'html', 'css', 'js', 'status', 'liveUrl', 'whatsapp', 'contactEmail', 'contactPhone', 'seoTitle', 'seoDescription', 'seoKeywords', 'updatedAt']);
+      allow delete: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /animations/{animationId} {
+      allow get: if isValidId(animationId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(animationId) && isVerified()
+        && isValidAnimation(incoming())
+        && incoming().keys().hasAll(['ownerId', 'name', 'sceneType', 'accentHex', 'speed', 'autoRotate', 'bgPreset', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'sceneType', 'accentHex', 'speed', 'autoRotate', 'scrollLinked', 'bgPreset', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(animationId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidAnimation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sceneType', 'accentHex', 'speed', 'autoRotate', 'scrollLinked', 'bgPreset', 'updatedAt']);
+      allow delete: if isValidId(animationId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(productId) && isVerified()
+        && isValidProduct(incoming())
+        && incoming().keys().hasAll(['ownerId', 'name', 'category', 'price', 'currency', 'stock', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'category', 'price', 'currency', 'imageUrl', 'description', 'stock', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidProduct(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'currency', 'imageUrl', 'description', 'stock', 'updatedAt']);
+      allow delete: if isValidId(productId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) && isVerified()
+        && isValidOrder(incoming())
+        && incoming().keys().hasAll(['ownerId', 'orderRef', 'customerName', 'totalAmount', 'currency', 'itemCount', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'orderRef', 'customerName', 'customerEmail', 'customerPhone', 'totalAmount', 'currency', 'itemCount', 'itemsSummary', 'status', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidOrder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(orderId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(customerId) && isVerified()
+        && isValidCustomer(incoming())
+        && incoming().keys().hasAll(['ownerId', 'name', 'email', 'paymentStatus', 'deliveryStatus', 'googleReady', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'email', 'phone', 'websiteUrl', 'projectId', 'projectDetails', 'paymentStatus', 'deliveryStatus', 'liveStatus', 'sslStatus', 'seoScore', 'googleReady', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'websiteUrl', 'projectId', 'projectDetails', 'paymentStatus', 'deliveryStatus', 'liveStatus', 'sslStatus', 'seoScore', 'googleReady', 'updatedAt']);
+      allow delete: if isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /emailLogs/{logId} {
+      allow get: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId) && isVerified()
+        && isValidEmailLog(incoming())
+        && incoming().keys().hasAll(['ownerId', 'recipientName', 'recipientEmail', 'templateType', 'subject', 'status', 'provider', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'recipientName', 'recipientEmail', 'phone', 'orderRef', 'amount', 'templateType', 'subject', 'details', 'status', 'provider', 'errorMessage', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidEmailLog(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'provider', 'errorMessage']);
+      allow delete: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /sslChecks/{checkId} {
+      allow get: if isValidId(checkId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(checkId) && isVerified()
+        && isValidSslCheck(incoming())
+        && incoming().keys().hasAll(['ownerId', 'domain', 'valid', 'dnsResolved', 'autoRenew', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'domain', 'valid', 'issuer', 'protocol', 'validTo', 'daysRemaining', 'dnsResolved', 'autoRenew', 'errorMessage', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(checkId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidSslCheck(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['autoRenew']);
+      allow delete: if isValidId(checkId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /deployments/{deploymentId} {
+      allow get: if isValidId(deploymentId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(deploymentId) && isVerified()
+        && isValidDeployment(incoming())
+        && incoming().keys().hasAll(['ownerId', 'domain', 'provider', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'projectId', 'domain', 'provider', 'status', 'dnsRecord', 'notes', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(deploymentId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidDeployment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'provider', 'status', 'dnsRecord', 'notes', 'updatedAt']);
+      allow delete: if isValidId(deploymentId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /androidApps/{appId} {
+      allow get: if isValidId(appId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(appId) && isVerified()
+        && isValidAndroidApp(incoming())
+        && incoming().keys().hasAll(['ownerId', 'appName', 'packageName', 'versionName', 'versionCode', 'primaryColor', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'appName', 'packageName', 'versionName', 'versionCode', 'startUrl', 'primaryColor', 'splashText', 'shortDesc', 'fullDesc', 'status', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(appId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidAndroidApp(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'packageName', 'versionName', 'versionCode', 'startUrl', 'primaryColor', 'splashText', 'shortDesc', 'fullDesc', 'status', 'updatedAt']);
+      allow delete: if isValidId(appId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /googleBusiness/{profileId} {
+      allow get: if isValidId(profileId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(profileId) && isVerified()
+        && isValidGoogleBusiness(incoming())
+        && incoming().keys().hasAll(['ownerId', 'businessName', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'businessName', 'category', 'address', 'phone', 'hours', 'websiteUrl', 'description', 'mapsLink', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(profileId) && (isOwner(existing().ownerId) || isAdmin())
+        && isValidGoogleBusiness(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'category', 'address', 'phone', 'hours', 'websiteUrl', 'description', 'mapsLink', 'updatedAt']);
+      allow delete: if isValidId(profileId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}
